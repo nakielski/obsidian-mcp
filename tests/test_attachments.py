@@ -252,6 +252,30 @@ class TestToolsOverMcp:
         info = self._run("read_attachment_info", path=out["file"], verify=True)
         assert info["integrity"] == "ok"
 
+    def test_read_attachment_in_slices(self, vault):
+        from obsidian_mcp.server import set_vault
+
+        set_vault(vault)
+        data = PDF + bytes(range(256)) * 20
+        out = self._run("attach_file", filename="Plan.pdf", content_base64=base64.b64encode(data).decode())
+        got, offset = b"", 0
+        while offset is not None:
+            part = self._run("read_attachment", path=out["note"], offset=offset, length=1000)
+            got += base64.b64decode(part["content_base64"])
+            offset = part["next_offset"]
+        assert got == data and part["size_bytes"] == len(data) and part["sha256"] == out["sha256"]
+        assert self._run("read_attachment", path=out["file"], offset=10**9)["next_offset"] is None
+
+    def test_read_attachment_only_filed_files(self, vault):
+        (vault.root / "geheim.txt").write_text("x", encoding="utf-8")
+        for path in ("geheim.txt", "../x.pdf", "raw/assets/2026/11/fehlt.pdf"):
+            with pytest.raises((FileNotFoundError, ValueError, PermissionError)):
+                vault.read_attachment(path)
+        a = vault.attach_file(filename="a.pdf", content=PDF, today=DAY)
+        for bad in ({"offset": -1}, {"length": 0}, {"length": 3_000_000}):
+            with pytest.raises(ValueError):
+                vault.read_attachment(a["file"], **bad)
+
     def test_type_refusal_is_named(self, vault):
         from mcp.shared.exceptions import McpError
 

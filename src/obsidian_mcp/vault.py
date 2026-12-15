@@ -1201,6 +1201,28 @@ class Vault:
                 info["integrity"] = "ok" if ok else "mismatch"
         return info
 
+    def read_attachment(self, path: str, offset: int = 0, length: int = 2_000_000) -> dict:
+        """One slice of a filed attachment as bytes, located through its companion note."""
+        if offset < 0 or not 1 <= length <= 2_000_000:
+            raise ValueError("offset must be >= 0 and length between 1 and 2000000.")
+        info = self.attachment_info(path)
+        file_abs, _ = self._resolve(info["file"])
+        if not file_abs.is_file():
+            raise FileNotFoundError(f"Attachment file is missing: {info['file']}")
+        with open(file_abs, "rb") as fh:
+            size = os.fstat(fh.fileno()).st_size
+            fh.seek(offset)
+            data = fh.read(length)
+        end = offset + len(data)
+        return {
+            "file": info["file"],
+            "size_bytes": size,
+            "sha256": info["sha256"],
+            "offset": offset,
+            "next_offset": end if end < size else None,
+            "data": data,
+        }
+
     # ---- images embedded in notes ------------------------------------
 
     def _image_file(self, rel_path: str) -> tuple[Path, str, str]:
