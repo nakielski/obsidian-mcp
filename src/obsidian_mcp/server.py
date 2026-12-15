@@ -315,6 +315,14 @@ class AttachmentInfoOutput(AttachmentInfo):
     exists: bool
     integrity: str = ""
 
+class ReadAttachmentOutput(BaseModel):
+    file: str
+    size_bytes: int
+    sha256: str
+    offset: int
+    next_offset: int | None = None
+    content_base64: str
+
 class NoteImage(BaseModel):
     link: str
     path: str = ""
@@ -930,6 +938,36 @@ def read_attachment_info(
     """
     try:
         return _get_vault().attachment_info(path, verify)
+    except Exception as e:
+        raise _to_mcp_error(e)
+
+
+@mcp.tool()
+def read_attachment(
+    path: str = Field(
+        description="Attachment file path or its companion note path, e.g. "
+        "'raw/assets/2026/11/2026-11-04_rechnung.pdf'."
+    ),
+    offset: int = Field(default=0, description="First byte to return. Default 0."),
+    length: int = Field(
+        default=2_000_000, description="Maximum number of bytes (1-2000000, default 2000000)."
+    ),
+) -> ReadAttachmentOutput:
+    """Return the raw bytes of one attachment, base64-encoded, in slices.
+
+    For programs that convert or forward the original file, not for reading:
+    an agent gets nothing useful out of base64 text. Only files filed with
+    attach_file. Continue with offset=next_offset until next_offset is null,
+    then compare the SHA-256 of the whole file with sha256.
+
+    Side effects: READ-ONLY and idempotent.
+    """
+    try:
+        import base64
+
+        out = _get_vault().read_attachment(path, offset, length)
+        out["content_base64"] = base64.b64encode(out.pop("data")).decode("ascii")
+        return out
     except Exception as e:
         raise _to_mcp_error(e)
 

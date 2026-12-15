@@ -138,6 +138,7 @@ The server runs on stdio. Register it with your client's standard MCP configurat
 | `attach_file(filename?, content_base64? \| source_path?, description?, name?, source?, related?, keep_source?)` | File an original document under `raw/assets/` with a companion note |
 | `list_attachments(query?, related?, limit?)` | List filed attachments, newest first |
 | `read_attachment_info(path, verify?)` | Metadata of one attachment, optional SHA-256 check |
+| `read_attachment(path, offset?, length?)` | Raw bytes of one attachment in base64 slices, for converters |
 | `note_images(path, include_restricted?)` | List the images a note embeds, resolved like in Obsidian |
 | `read_image(path, include_restricted?)` | Return one image file (PNG, JPEG, GIF, WebP) as image content |
 | `search_query(query, limit?, include_restricted?)` | Ranked Lucene-style full-text query (fields, fuzzy, ranges) |

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `OBSIDIAN_SEMANTIC_BACKGROUND=0` restores the old behaviour.
 
 ### Added
+- `read_attachment` returns the bytes of a filed attachment as base64, in
+  slices of at most 2 MB. For programs that convert the original, such as the
+  core of ULTRON, which turns Office files and PDFs into Markdown. Only files
+  with a companion note under `raw/assets/`, read-only.
 - Search: `search_query` and `hybrid_search` take `scope`. `all` (default,
   as before) returns every match, also notes that only mention the query
   words in their text. `topic` returns only notes that are about them: every
